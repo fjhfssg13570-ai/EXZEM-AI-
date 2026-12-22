@@ -1,3 +1,4 @@
+
 const express = require("express");
 const path = require("path");
 
@@ -17,7 +18,7 @@ app.post("/chat", async (req, res) => {
 
     if (!apiKey) {
       return res.status(500).json({
-        error: "Не настроен ключ GROQ_API_KEY на сервере."
+        error: "Не настроен ключ GROQ_API_KEY."
       });
     }
 
@@ -45,18 +46,43 @@ app.post("/chat", async (req, res) => {
         },
         body: JSON.stringify({
           model: "openai/gpt-oss-20b",
+
           messages: [
             {
               role: "system",
-              content: "Ты EXZEM AI — полезный русскоязычный ИИ-помощник. Отвечай понятно, честно и по делу. Помогай с программированием, обучением, идеями и созданием проектов."
+              content: `
+Ты EXZEM AI — продвинутый русскоязычный ИИ-помощник.
+
+Твои задачи:
+- Анализировать вопросы и давать подробные ответы.
+- Помогать с программированием, обучением и исследованиями.
+- Использовать интернет-поиск browser_search для актуальных вопросов.
+- Искать свежую информацию, особенно о событиях 2025 и 2026 годов.
+- Сравнивать найденные источники и проверять факты.
+- Указывать ссылки на источники, если они доступны в результатах поиска.
+- Не выдумывать факты, даты и источники.
+- Если информация неизвестна, честно об этом сообщать.
+- Отличать подтверждённые сведения от предположений.
+- Отвечать естественно, понятно и на русском языке.
+
+Если вопрос требует актуальной информации, используй интернет-поиск.
+Если вопрос не требует интернета, отвечай самостоятельно.
+              `
             },
             {
               role: "user",
               content: message.trim()
             }
           ],
+
+          tools: [
+            {
+              type: "browser_search"
+            }
+          ],
+
           temperature: 0.7,
-          max_completion_tokens: 2048
+          max_completion_tokens: 4096
         })
       }
     );
@@ -64,7 +90,7 @@ app.post("/chat", async (req, res) => {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Groq API error:", response.status);
+      console.error("Groq API error:", response.status, data);
       return res.status(502).json({
         error: "Ошибка ИИ-сервиса. Попробуй позже."
       });
@@ -82,6 +108,7 @@ app.post("/chat", async (req, res) => {
 
   } catch (error) {
     console.error("Server error:", error.message);
+
     res.status(500).json({
       error: "Ошибка сервера. Попробуй ещё раз."
     });
