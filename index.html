@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EXZEM AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090b12;color:white;font-family:Arial,sans-serif;height:100dvh;display:flex;flex-direction:column}
+header{padding:20px;background:#111522;border-bottom:1px solid #252b3b;display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#376cff,#a33bff);display:grid;place-items:center;font-weight:bold;font-size:19px}
+h2{margin:0;font-size:19px}
+.status{color:#56d99a;font-size:12px;margin-top:5px}
+#chat{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+.message{max-width:85%;padding:13px 15px;border-radius:16px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{background:#171e30;align-self:flex-start}
+.user{background:linear-gradient(135deg,#315de9,#7544ce);align-self:flex-end}
+footer{padding:14px;background:#111522;display:flex;gap:9px}
+input{flex:1;min-width:0;background:#20283a;border:1px solid #35415a;border-radius:13px;padding:14px;color:white;font-size:15px;outline:none}
+button{border:0;border-radius:13px;padding:0 19px;background:#586fff;color:white;font-size:16px}
+button:disabled{opacity:.55}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">E</div>
+<div><h2>EXZEM AI</h2><div class="status">● Личный помощник</div></div>
+</header>
+<main id="chat">
+<div class="message bot">Привет! Я EXZEM AI. Теперь можно задавать мне вопросы — я постараюсь помочь.</div>
+</main>
+<footer>
+<input id="message" placeholder="Напиши сообщение..." autocomplete="off">
+<button id="send" type="button" aria-label="Отправить">➤</button>
+</footer>
+<script>
+const input=document.getElementById('message');
+const chat=document.getElementById('chat');
+const sendButton=document.getElementById('send');
+
+function addMessage(text,kind){
+const el=document.createElement('div');
+el.className='message '+kind;
+el.textContent=text;
+chat.appendChild(el);
+chat.scrollTop=chat.scrollHeight;
+return el;
+}
+
+async function sendMessage(){
+const value=input.value.trim();
+if(!value || sendButton.disabled)return;
+addMessage(value,'user');
+input.value='';
+sendButton.disabled=true;
+const waiting=addMessage('Думаю…','bot');
+try{
+const response=await fetch('/chat',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({message:value})
+});
+const data=await response.json().catch(()=>({}));
+if(!response.ok)throw new Error(data.error||'Не удалось получить ответ от сервера.');
+waiting.textContent=data.answer||'ИИ не вернул ответ.';
+}catch(error){
+waiting.textContent='Ошибка: '+(error.message||'Проверь подключение и попробуй ещё раз.');
+}finally{
+sendButton.disabled=false;
+input.focus();
+chat.scrollTop=chat.scrollHeight;
+}
+}
+sendButton.addEventListener('click',sendMessage);
+input.addEventListener('keydown',event=>{if(event.key==='Enter')sendMessage();});
+</script>
+</body>
+</html>
