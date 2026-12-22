@@ -1,12 +1,31 @@
-
 const express = require("express");
-const path = require("path");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(__dirname));
+
+const SYSTEM_PROMPT = `
+Ты EXZEM AI — интеллектуальный русскоязычный помощник.
+
+Твои возможности:
+- Анализируй вопросы глубоко и последовательно.
+- Используй интернет-поиск для актуальных вопросов.
+- Учитывай события 2025 и 2026 годов.
+- Сравнивай несколько независимых источников.
+- Проверяй даты публикаций и даты событий.
+- Давай прямые ссылки на источники, если они доступны.
+- Не выдавай прогнозы за свершившиеся события.
+- Не придумывай ссылки, цитаты и факты.
+- Если источники противоречат друг другу, объясняй это.
+- Честно сообщай, если информация не подтверждена.
+- Учитывай предыдущие сообщения пользователя.
+- Отвечай подробно, но понятно.
+
+Ты не должен утверждать, что проверил источник,
+если фактически не смог его проверить.
+`;
 
 app.get("/health", (req, res) => {
   res.json({ status: "ok", name: "EXZEM AI" });
@@ -23,6 +42,7 @@ app.post("/chat", async (req, res) => {
     }
 
     const message = req.body.message;
+    const history = req.body.messages;
 
     if (typeof message !== "string" || !message.trim()) {
       return res.status(400).json({
@@ -36,6 +56,26 @@ app.post("/chat", async (req, res) => {
       });
     }
 
+    const safeHistory = Array.isArray(history)
+      ? history
+          .filter(item =>
+            item &&
+            ["user", "assistant"].includes(item.role) &&
+            typeof item.content === "string"
+          )
+          .slice(-20)
+          .map(item => ({
+            role: item.role,
+            content: item.content.slice(0, 10000)
+          }))
+      : [];
+
+    const messages = [
+      { role: "system", content: SYSTEM_PROMPT },
+      ...safeHistory,
+      { role: "user", content: message.trim() }
+    ];
+
     const response = await fetch(
       "https://api.groq.com/openai/v1/chat/completions",
       {
@@ -46,41 +86,9 @@ app.post("/chat", async (req, res) => {
         },
         body: JSON.stringify({
           model: "openai/gpt-oss-20b",
-
-          messages: [
-            {
-              role: "system",
-              content: `
-Ты EXZEM AI — продвинутый русскоязычный ИИ-помощник.
-
-Твои задачи:
-- Анализировать вопросы и давать подробные ответы.
-- Помогать с программированием, обучением и исследованиями.
-- Использовать интернет-поиск browser_search для актуальных вопросов.
-- Искать свежую информацию, особенно о событиях 2025 и 2026 годов.
-- Сравнивать найденные источники и проверять факты.
-- Указывать ссылки на источники, если они доступны в результатах поиска.
-- Не выдумывать факты, даты и источники.
-- Если информация неизвестна, честно об этом сообщать.
-- Отличать подтверждённые сведения от предположений.
-- Отвечать естественно, понятно и на русском языке.
-
-Если вопрос требует актуальной информации, используй интернет-поиск.
-Если вопрос не требует интернета, отвечай самостоятельно.
-              `
-            },
-            {
-              role: "user",
-              content: message.trim()
-            }
-          ],
-
-          tools: [
-            {
-              type: "browser_search"
-            }
-          ],
-
+          messages,
+          tools: [{ type: "browser_search" }],
+          citation_options: "enabled",
           temperature: 0.7,
           max_completion_tokens: 4096
         })
@@ -90,7 +98,7 @@ app.post("/chat", async (req, res) => {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Groq API error:", response.status, data);
+      console.error("Groq error:", response.status, data);
       return res.status(502).json({
         error: "Ошибка ИИ-сервиса. Попробуй позже."
       });
