@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EXZEM AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090b12;color:white;
+ font-family:Arial,sans-serif;height:100vh;
+ display:flex;flex-direction:column;
+}
+header{
+ padding:20px;background:#111522;
+ border-bottom:1px solid #252b3b;
+ display:flex;align-items:center;gap:12px;
+}
+.logo{
+ width:42px;height:42px;border-radius:14px;
+ background:linear-gradient(135deg,#376cff,#a33bff);
+ display:grid;place-items:center;font-weight:bold;
+ font-size:19px;
+}
+h2{margin:0;font-size:19px}
+.status{color:#56d99a;font-size:12px;margin-top:5px}
+#chat{
+ flex:1;overflow-y:auto;padding:18px;
+ display:flex;flex-direction:column;gap:14px;
+}
+.message{
+ max-width:85%;padding:13px 15px;
+ border-radius:16px;line-height:1.5;
+ white-space:pre-wrap;
+}
+.bot{background:#171e30;align-self:flex-start}
+.user{
+ background:linear-gradient(135deg,#315de9,#7544ce);
+ align-self:flex-end;
+}
+footer{
+ padding:14px;background:#111522;
+ display:flex;gap:9px;
+}
+input{
+ flex:1;min-width:0;background:#20283a;
+ border:1px solid #35415a;border-radius:13px;
+ padding:14px;color:white;font-size:15px;
+ outline:none;
+}
+button{
+ border:0;border-radius:13px;padding:0 19px;
+ background:#586fff;color:white;font-size:16px;
+}
+button:active{opacity:.7}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">E</div>
+ <div>
+  <h2>EXZEM AI</h2>
+  <div class="status">● Личный помощник</div>
+ </div>
+</header>
+<main id="chat">
+ <div class="message bot">
+  Привет! Я EXZEM AI.
+
+  Я твой личный искусственный интеллект.
+  Скоро здесь появятся память, интернет,
+  программирование и множество инструментов.
+
+  С чего начнём?
+ </div>
+</main>
+<footer>
+ <input id="message" placeholder="Напиши сообщение..." />
+ <button onclick="sendMessage()">➤</button>
+</footer>
+<script>
+function sendMessage(){
+ const input=document.getElementById('message');
+ const chat=document.getElementById('chat');
+ const value=input.value.trim();
+ if(!value)return;
+ const msg=document.createElement('div');
+ msg.className='message user';
+ msg.textContent=value;
+ chat.appendChild(msg);
+ input.value='';
+ chat.scrollTop=chat.scrollHeight;
+}
+document.getElementById('message').addEventListener('keydown',e=>{
+ if(e.key==='Enter')sendMessage();
+});
+</script>
+</body>
+</html>
