@@ -15,20 +15,23 @@ const SYSTEM_PROMPT = `
 - Учитывай события 2025 и 2026 годов.
 - Сравнивай несколько независимых источников.
 - Проверяй даты публикаций и даты событий.
-- Давай прямые ссылки на источники, если они доступны.
+- Давай ссылки на источники, если они доступны.
 - Не выдавай прогнозы за свершившиеся события.
 - Не придумывай ссылки, цитаты и факты.
 - Если источники противоречат друг другу, объясняй это.
 - Честно сообщай, если информация не подтверждена.
 - Учитывай предыдущие сообщения пользователя.
-- Отвечай подробно, но понятно.
+- Отвечай подробно, понятно и на русском языке.
 
-Ты не должен утверждать, что проверил источник,
+Не утверждай, что проверил источник,
 если фактически не смог его проверить.
 `;
 
 app.get("/health", (req, res) => {
-  res.json({ status: "ok", name: "EXZEM AI" });
+  res.json({
+    status: "ok",
+    name: "EXZEM AI"
+  });
 });
 
 app.post("/chat", async (req, res) => {
@@ -37,7 +40,7 @@ app.post("/chat", async (req, res) => {
 
     if (!apiKey) {
       return res.status(500).json({
-        error: "Не настроен ключ GROQ_API_KEY."
+        error: "Не настроен ключ GROQ_API_KEY в Render."
       });
     }
 
@@ -71,9 +74,15 @@ app.post("/chat", async (req, res) => {
       : [];
 
     const messages = [
-      { role: "system", content: SYSTEM_PROMPT },
+      {
+        role: "system",
+        content: SYSTEM_PROMPT
+      },
       ...safeHistory,
-      { role: "user", content: message.trim() }
+      {
+        role: "user",
+        content: message.trim()
+      }
     ];
 
     const response = await fetch(
@@ -86,9 +95,13 @@ app.post("/chat", async (req, res) => {
         },
         body: JSON.stringify({
           model: "openai/gpt-oss-20b",
-          messages,
-          tools: [{ type: "browser_search" }],
-          citation_options: "enabled",
+          messages: messages,
+          tools: [
+            {
+              type: "browser_search"
+            }
+          ],
+          citation_options: "disabled",
           temperature: 0.7,
           max_completion_tokens: 4096
         })
@@ -98,26 +111,35 @@ app.post("/chat", async (req, res) => {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Groq error:", response.status, data);
+      console.error(
+        "Groq error:",
+        response.status,
+        data
+      );
+
       return res.status(502).json({
-        error: "Ошибка ИИ-сервиса. Попробуй позже."
+        error: "Ошибка ИИ-сервиса. Проверь журналы Render."
       });
     }
 
     const answer = data.choices?.[0]?.message?.content;
 
-    if (!answer) {
+    if (!answer || typeof answer !== "string") {
+      console.error("Empty AI response:", data);
+
       return res.status(502).json({
-        error: "ИИ не вернул ответ."
+        error: "ИИ не вернул текстовый ответ."
       });
     }
 
-    res.json({ answer });
+    return res.json({
+      answer: answer
+    });
 
   } catch (error) {
     console.error("Server error:", error.message);
 
-    res.status(500).json({
+    return res.status(500).json({
       error: "Ошибка сервера. Попробуй ещё раз."
     });
   }
